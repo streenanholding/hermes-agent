@@ -1,29 +1,41 @@
-# Hermes config for hermes-jordan (Jordan Mills).
+# Hermes config for hermes-jordan (Jordan Mills, Compliance Lead: SOC 2 and OAuth 2.0). v1.
 # Seeded to $HERMES_HOME by docker/stage2-hook.sh when HERMES_AGENT_DEPLOY=jordan.
-# DORMANT scaffold: converted from OpenClaw to Hermes, not deployed yet.
-# Before activating: rewrite SOUL.md + AGENTS.md, create a LiteLLM virtual key with a budget cap,
-# create the Railway service, and add Slack tokens. Tools stay minimal until the role is defined.
+# AGENTS.md states the intent; this file and the env enforce it.
 _config_version: 37
 timezone: America/New_York
 model:
+  # All inference goes through LiteLLM with Jordan's own virtual key
+  # ("jordan-compliance", $15 per 30 days). The key allows exactly two models.
+  # No Anthropic models: Rick's Dec 17 2026 ruling on cost.
   provider: "custom"
   base_url: "https://litellm-gateway-production-774e.up.railway.app/v1"
+  # Must be referenced explicitly (Hermes ignores OPENAI_API_KEY for non-openai hosts).
   api_key: "${OPENAI_API_KEY}"
-  default: "openrouter/anthropic/claude-haiku-4.5"
+  # "jordan-fast" and "jordan-strong" are LiteLLM model ALIASES (model names
+  # added in the LiteLLM UI). They must exist before first boot.
+  #   jordan-fast   = low-cost model: retrieval, reminders, summaries
+  #   jordan-strong = mid-cost model: final auditor/partner drafts only
+  default: "jordan-fast"
   max_tokens: 2048
-# Minimal capability allowlist while dormant. No web, file, cron, terminal,
-# browser, code execution, delegation, email or money tools.
+# Capability allowlist. Not listed = not available: web, terminal, process,
+# code_execution, browser, delegation, image_gen, video_gen, tts, computer_use,
+# email and any write-capable connector. The read-only evidence collectors
+# arrive as a separate plugin in a reviewed change (AGENTS.md section 12).
 platform_toolsets:
   slack:
+    - file           # her index, summaries and trackers on her own volume only
     - memory
+    - todo
+    - cronjob        # duty reminders and the Friday status
     - clarify
     - session_search
+    - skills
 tool_loop_guardrails:
   enabled: true
   max_consecutive_identical_calls: 3
 memory:
   enabled: true
-max_concurrent_sessions: 1
+max_concurrent_sessions: 2
 group_sessions_per_user: true
 telemetry:
   enabled: false
