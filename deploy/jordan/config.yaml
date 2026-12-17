@@ -1,0 +1,58 @@
+# Hermes config for hermes-jordan (Jordan Mills, Compliance Lead: SOC 2 and OAuth 2.0). v1.
+# Lives at $HERMES_HOME/config.yaml on the Railway volume.
+# AGENTS.md states the intent; this file and the env enforce it.
+
+_config_version: 37   # schema version this file is written for (skips legacy migration)
+
+timezone: America/New_York
+
+model:
+  # All inference goes through LiteLLM. No direct provider key exists in
+  # Jordan's environment. The virtual key carries the budget cap ($15 per
+  # 30 days to start) and the allowed-model list. No Anthropic models.
+  provider: "custom"
+  base_url: "https://litellm-gateway-production-774e.up.railway.app/v1"
+  # LiteLLM virtual key from OPENAI_API_KEY in Railway, never a raw provider
+  # key. Referenced explicitly: for non-openai.com hosts Hermes ignores
+  # OPENAI_API_KEY and would send a placeholder that LiteLLM rejects (401).
+  api_key: "${OPENAI_API_KEY}"
+
+  # "jordan-fast" and "jordan-strong" are LiteLLM model ALIASES. Create them
+  # in LiteLLM and allow ONLY these two on Jordan's virtual key before first use.
+  #   jordan-fast   = low-cost model for retrieval, reminders, summaries
+  #                   (suggested: Amazon Nova Lite on Bedrock, as ARIE uses)
+  #   jordan-strong = mid-cost model for final auditor/partner drafts only
+  #                   (suggested: Amazon Nova Pro on Bedrock)
+  # Confirm the exact Bedrock model IDs in the AWS console when creating the aliases.
+  default: "jordan-fast"
+  max_tokens: 2048
+
+# ── Platform toolsets: THE capability allowlist ───────────────────────────
+platform_toolsets:
+  slack:
+    - file           # her notes, index and summaries on her own volume only
+    - memory
+    - todo
+    - cronjob        # duty reminders and the Friday status
+    - clarify
+    - session_search
+    - skills
+  # NOT enabled: terminal, process, code_execution, browser, web, delegation,
+  # image_gen, video_gen, tts, computer_use. No write-capable connector exists
+  # for Jordan. The read-only evidence collectors arrive as a separate plugin
+  # in a reviewed change; until then AGENTS.md section 12 applies.
+
+tool_loop_guardrails:
+  enabled: true
+  max_consecutive_identical_calls: 3   # retry at most twice, then stop
+
+memory:
+  enabled: true
+
+max_concurrent_sessions: 2
+group_sessions_per_user: true
+
+telemetry:
+  enabled: false
+updates:
+  check: false
